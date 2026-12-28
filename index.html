@@ -2,8 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>BÁN HÀNG PRO · iOS Mobile Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bán Hàng Pro">
+<meta name="theme-color" content="#f2f2f7">
+<title>BÁN HÀNG PRO · iOS Mobile</title>
 <style>
 :root{
   --bg:#f2f2f7;
@@ -15,72 +19,76 @@
   --green:#34c759;
   --orange:#ff9500;
   --red:#ff3b30;
-  --shadow:0 4px 16px rgba(0,0,0,0.06);
+  --shadow:0 2px 12px rgba(0,0,0,0.05);
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+  --safe-left:env(safe-area-inset-left, 0px);
+  --safe-right:env(safe-area-inset-right, 0px);
+  --tab-h:62px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{
+html,body{
   margin:0;
-  background:#1c1c1e;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;
-  color:var(--ink);
-  min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-}
-.phone-frame{
-  width:390px;
-  max-width:100%;
-  height:820px;
-  max-height:94vh;
+  padding:0;
+  width:100%;
+  height:100%;
   background:var(--bg);
-  border-radius:46px;
-  border:10px solid #000;
-  box-shadow:0 30px 80px rgba(0,0,0,0.55);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Arial,sans-serif;
+  color:var(--ink);
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior-y:none;
+}
+.app-shell{
+  width:100%;
+  max-width:540px;
+  min-height:100vh;
+  min-height:100dvh;
+  margin:0 auto;
+  background:var(--bg);
   display:flex;
   flex-direction:column;
-  overflow:hidden;
   position:relative;
 }
-.dynamic-island{
-  width:120px;
-  height:30px;
-  background:#000;
-  border-radius:20px;
-  margin:10px auto 4px;
-  flex-shrink:0;
+@media (min-width:560px){
+  body{background:#e5e5ea}
+  .app-shell{box-shadow:0 0 40px rgba(0,0,0,0.08)}
 }
 .ios-header{
-  background:rgba(242,242,247,0.92);
-  backdrop-filter:blur(12px);
-  padding:8px 18px 12px;
-  border-bottom:1px solid rgba(0,0,0,0.06);
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(242,242,247,0.9);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  padding:calc(var(--safe-top) + 10px) calc(var(--safe-right) + 16px) 10px calc(var(--safe-left) + 16px);
+  border-bottom:1px solid rgba(0,0,0,0.07);
   display:flex;
   justify-content:space-between;
   align-items:center;
-  flex-shrink:0;
+  gap:10px;
 }
 .ios-header h1{
   margin:0;
-  font-size:25px;
+  font-size:clamp(22px, 6vw, 28px);
   font-weight:700;
-  letter-spacing:-0.5px;
+  letter-spacing:-0.4px;
+  line-height:1.15;
 }
 .sync-pill{
-  font-size:12px;
+  font-size:13px;
   font-weight:600;
   color:var(--blue);
   background:#e8f2ff;
   border:0;
-  padding:6px 11px;
+  min-height:34px;
+  padding:6px 12px;
   border-radius:999px;
   cursor:pointer;
+  flex-shrink:0;
 }
 .content{
   flex:1;
-  overflow-y:auto;
-  padding:14px 16px 90px;
+  padding:12px calc(var(--safe-right) + 14px) calc(var(--tab-h) + var(--safe-bottom) + 22px) calc(var(--safe-left) + 14px);
 }
 .search-bar{
   width:100%;
@@ -88,7 +96,7 @@ body{
   background:#e3e3e8;
   border-radius:12px;
   padding:10px 14px;
-  font-size:15px;
+  font-size:16px;
   outline:none;
   margin-bottom:10px;
 }
@@ -97,14 +105,15 @@ body{
   background:#e3e3e8;
   border-radius:10px;
   padding:2px;
-  margin-bottom:14px;
+  margin-bottom:12px;
 }
 .seg button{
   flex:1;
   border:0;
   background:transparent;
-  padding:7px 4px;
-  font-size:12.5px;
+  min-height:34px;
+  padding:6px 4px;
+  font-size:13px;
   font-weight:600;
   border-radius:8px;
   color:#3a3a3c;
@@ -119,19 +128,19 @@ body{
   background:var(--card);
   border-radius:16px;
   padding:14px;
-  margin-bottom:12px;
+  margin-bottom:11px;
   box-shadow:var(--shadow);
 }
 .order-top{
   display:flex;
   justify-content:space-between;
   align-items:flex-start;
-  gap:8px;
+  gap:10px;
 }
-.order-code{font-weight:700;font-size:15px}
-.order-meta{font-size:12.5px;color:var(--muted);margin-top:2px}
-.order-note{font-size:12.5px;color:#3a3a3c;background:#f2f2f7;border-radius:9px;padding:7px 10px;margin-top:9px}
-.order-total{font-size:18px;font-weight:800;color:var(--ink)}
+.order-code{font-weight:700;font-size:15.5px;word-break:break-word}
+.order-meta{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
+.order-note{font-size:13px;color:#3a3a3c;background:#f2f2f7;border-radius:10px;padding:8px 10px;margin-top:9px;line-height:1.4;word-break:break-word}
+.order-total{font-size:17px;font-weight:800;color:var(--ink);white-space:nowrap;flex-shrink:0}
 .order-foot{
   display:flex;
   justify-content:space-between;
@@ -139,15 +148,16 @@ body{
   margin-top:12px;
   padding-top:10px;
   border-top:1px solid var(--line);
-  gap:6px;
+  gap:8px;
   flex-wrap:wrap;
 }
-.order-actions{display:flex;gap:6px;align-items:center}
+.order-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .badge{
   font-size:12px;
   font-weight:600;
-  padding:4px 10px;
+  padding:5px 10px;
   border-radius:999px;
+  white-space:nowrap;
 }
 .badge.paid{background:#e7f9ec;color:#1b8a3b}
 .badge.unpaid{background:#fff2e5;color:#c96700}
@@ -155,75 +165,92 @@ body{
 .btn-ios{
   border:0;
   border-radius:12px;
+  min-height:44px;
   padding:11px 16px;
-  font-size:15px;
+  font-size:16px;
   font-weight:600;
   cursor:pointer;
   background:var(--blue);
   color:#fff;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
 }
-.btn-ios.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+.btn-ios:active{opacity:0.82}
+.btn-ios.sm{min-height:34px;padding:6px 11px;font-size:13px;border-radius:9px}
 .btn-ios.soft{background:#e8f2ff;color:var(--blue)}
 .btn-ios.ghost{background:#e5e5ea;color:#1c1c1e}
 .btn-ios.green{background:#e7f9ec;color:#1b8a3b}
-.btn-ios.full{width:100%;padding:14px;font-size:16px}
+.btn-ios.full{width:100%}
 .form-card{
   background:var(--card);
   border-radius:16px;
   padding:14px;
-  margin-bottom:14px;
+  margin-bottom:12px;
   box-shadow:var(--shadow);
 }
-.form-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:0 0 10px;letter-spacing:0.3px}
+.form-title{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:0 0 10px;letter-spacing:0.3px}
 .field{margin-bottom:10px}
 .field:last-child{margin-bottom:0}
-.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:600}
 .field input,.field select,.field textarea{
   width:100%;
   border:1px solid var(--line);
-  border-radius:10px;
+  border-radius:11px;
   padding:10px 12px;
-  font-size:15px;
+  font-size:16px;
   background:#fafafa;
+  color:var(--ink);
   outline:none;
   font-family:inherit;
+  min-height:44px;
 }
-.field textarea{min-height:68px;resize:vertical}
+.field textarea{min-height:72px;resize:vertical}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);background:#fff}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:360px){
+  .row2{grid-template-columns:1fr}
+}
 .item-row{
   display:flex;
   justify-content:space-between;
   align-items:center;
   padding:9px 0;
   border-bottom:1px solid var(--line);
-  font-size:14px;
+  font-size:14.5px;
   gap:8px;
 }
 .item-row:last-child{border-bottom:0}
-.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .stat-card{
   background:var(--card);
   border-radius:16px;
   padding:14px;
   box-shadow:var(--shadow);
 }
-.stat-label{font-size:12px;color:var(--muted);font-weight:600}
-.stat-val{font-size:19px;font-weight:800;margin-top:6px}
-.bars{display:grid;gap:9px}
-.bar-item{display:grid;grid-template-columns:46px 1fr 82px;gap:8px;align-items:center;font-size:12.5px}
+.stat-label{font-size:12.5px;color:var(--muted);font-weight:600}
+.stat-val{font-size:clamp(17px, 4.8vw, 20px);font-weight:800;margin-top:6px;word-break:break-word}
+.bars{display:grid;gap:10px}
+.bar-item{display:grid;grid-template-columns:46px 1fr 88px;gap:8px;align-items:center;font-size:13px}
 .bar-track{height:10px;background:#e5e5ea;border-radius:999px;overflow:hidden}
 .bar-fill{height:100%;background:var(--blue);border-radius:999px}
 .tab-bar{
-  position:absolute;
-  bottom:0;left:0;right:0;
-  height:74px;
+  position:fixed;
+  bottom:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:100%;
+  max-width:540px;
+  height:calc(var(--tab-h) + var(--safe-bottom));
   background:rgba(255,255,255,0.94);
+  -webkit-backdrop-filter:blur(16px);
   backdrop-filter:blur(16px);
   border-top:1px solid rgba(0,0,0,0.08);
   display:grid;
   grid-template-columns:repeat(4,1fr);
-  padding-bottom:10px;
+  padding:4px var(--safe-right) var(--safe-bottom) var(--safe-left);
+  z-index:25;
 }
 .tab-bar button{
   border:0;
@@ -232,47 +259,56 @@ body{
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:3px;
+  gap:2px;
   color:var(--muted);
   font-size:11px;
   font-weight:600;
   cursor:pointer;
 }
-.tab-bar button .ico{font-size:20px;line-height:1}
+.tab-bar button .ico{font-size:21px;line-height:1}
 .tab-bar button.active{color:var(--blue)}
 .hidden{display:none!important}
 .toast{
-  position:absolute;
-  top:54px;left:50%;transform:translateX(-50%);
-  background:rgba(28,28,30,0.92);
+  position:fixed;
+  top:calc(var(--safe-top) + 12px);
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(28,28,30,0.94);
   color:#fff;
-  padding:9px 16px;
+  padding:10px 16px;
   border-radius:999px;
-  font-size:13px;
+  font-size:13.5px;
   font-weight:600;
-  z-index:50;
-  white-space:nowrap;
+  z-index:60;
+  max-width:90vw;
+  text-align:center;
+  box-shadow:0 8px 24px rgba(0,0,0,0.2);
 }
 .sheet-bg{
-  position:absolute;inset:0;
-  background:rgba(0,0,0,0.38);
-  display:flex;align-items:flex-end;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.42);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
   z-index:40;
 }
 .sheet{
   background:var(--bg);
   width:100%;
+  max-width:540px;
   border-radius:22px 22px 0 0;
-  padding:16px 18px 28px;
-  max-height:88%;
+  padding:16px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 22px) calc(var(--safe-left) + 16px);
+  max-height:88dvh;
   overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
 }
 .receipt-preview{
   background:#fff;
   border:1px solid var(--line);
   border-radius:14px;
   padding:14px;
-  font-size:13px;
+  font-size:13.5px;
   line-height:1.45;
   margin-bottom:12px;
 }
@@ -296,8 +332,7 @@ body{
 </head>
 <body>
 
-<div class="phone-frame">
-  <div class="dynamic-island"></div>
+<div class="app-shell">
   <div id="toast" class="toast hidden"></div>
 
   <header class="ios-header">
@@ -322,7 +357,7 @@ body{
       <div class="form-card">
         <div class="form-title">Thông tin khách hàng</div>
         <div class="field"><label>Tên khách hàng</label><input id="cCustomer" placeholder="Ví dụ: Chị Lan (Khách lẻ)"></div>
-        <div class="field"><label>Số điện thoại</label><input id="cPhone" inputmode="tel" placeholder="09xx xxx xxx"></div>
+        <div class="field"><label>Số điện thoại</label><input id="cPhone" type="tel" inputmode="tel" placeholder="09xx xxx xxx"></div>
       </div>
 
       <div class="form-card">
@@ -389,13 +424,13 @@ body{
         <div class="form-title">Thông tin hiển thị trên phiếu xuất</div>
         <div class="field"><label>Tên cửa hàng</label><input id="sName" placeholder="Ví dụ: Tiệm Hoa Nắng Mai"></div>
         <div class="field"><label>Địa chỉ</label><input id="sAddress" placeholder="Số nhà, đường, phường/xã, tỉnh/TP"></div>
-        <div class="field"><label>Số điện thoại</label><input id="sPhone" inputmode="tel" placeholder="09xx xxx xxx"></div>
+        <div class="field"><label>Số điện thoại</label><input id="sPhone" type="tel" inputmode="tel" placeholder="09xx xxx xxx"></div>
         <button class="btn-ios full" style="margin-top:6px" onclick="saveShopProfile()">Lưu thông tin cửa hàng</button>
       </div>
       <div class="form-card">
         <div class="form-title">Ghi chú xuất file</div>
         <div class="order-meta" style="line-height:1.5">
-          Thông tin cửa hàng sẽ tự động xuất hiện ở đầu phiếu khi bạn bấm <b>Xuất Ảnh / PDF</b> trên từng đơn hàng.
+          Thông tin cửa hàng sẽ tự động xuất hiện ở đầu phiếu khi bạn bấm <b>Xuất</b> trên từng đơn hàng để gửi ảnh PNG hoặc PDF cho khách.
         </div>
       </div>
     </section>
@@ -418,7 +453,7 @@ body{
       <div class="form-card">
         <div class="row2">
           <div class="field"><label>Tên khách hàng</label><input id="eCustomer"></div>
-          <div class="field"><label>Số điện thoại</label><input id="ePhone" inputmode="tel"></div>
+          <div class="field"><label>Số điện thoại</label><input id="ePhone" type="tel" inputmode="tel"></div>
         </div>
       </div>
       <div class="form-card">
@@ -468,7 +503,7 @@ body{
   <div id="syncSheet" class="sheet-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
     <div class="sheet">
       <div class="form-title">Đồng bộ Mobile ↔ Web v7.3</div>
-      <p style="font-size:13.5px;color:#555;margin-top:0">
+      <p style="font-size:13.5px;color:#555;margin-top:0;line-height:1.45">
         Xuất/nhập JSON gồm cả <b>orders</b> và <b>profile</b> (tên cửa hàng, địa chỉ, SĐT) để đồng bộ với bản Web v7.3.
       </p>
       <div style="font-size:13px;margin-bottom:12px">Lần đồng bộ gần nhất: <b id="lastSyncText">Vừa xong</b></div>
@@ -531,6 +566,7 @@ function switchTab(btn, title){
   document.querySelectorAll('.tab-bar button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('pageTitle').textContent = title;
+  window.scrollTo({top:0,behavior:'smooth'});
   if(btn.dataset.tab === 'tabOrders') renderOrders();
   if(btn.dataset.tab === 'tabRevenue') renderRevenue();
   if(btn.dataset.tab === 'tabShop') fillShopForm();
@@ -686,205 +722,3 @@ function saveShopProfile(){
     address: document.getElementById('sAddress').value.trim(),
     phone: document.getElementById('sPhone').value.trim()
   };
-  persistShop();
-  showToast('Đã lưu thông tin cửa hàng');
-}
-function getReceiptLines(o){
-  const lines = [];
-  if(Array.isArray(o.items)){
-    o.items.forEach(i=>lines.push({desc:i.name||'Sản phẩm',qty:Number(i.qty)||1,price:Number(i.price)||0}));
-  }
-  if(Array.isArray(o.customItems)){
-    o.customItems.forEach(i=>lines.push({desc:i.desc||'Mặt hàng',qty:Number(i.qty)||1,price:Number(i.price)||0}));
-  }
-  return lines;
-}
-function openExportOrder(id){
-  const o = orders.find(x=>x.id===id);
-  if(!o) return;
-  exportingId = id;
-  const lines = getReceiptLines(o);
-  const remain = Math.max(0, (Number(o.total)||0) - (Number(o.deposit)||0));
-  document.getElementById('receiptPreview').innerHTML = `
-    <div class="receipt-head">
-      <div class="receipt-shop">${esc(shop.shop || 'Cửa hàng của tôi')}</div>
-      ${shop.address ? `<div class="order-meta">ĐC: ${esc(shop.address)}</div>` : ''}
-      ${shop.phone ? `<div class="order-meta">ĐT: ${esc(shop.phone)}</div>` : ''}
-    </div>
-    <div class="receipt-line"><b>Mã đơn: ${esc(o.code)}</b><span>${esc(o.date)}</span></div>
-    <div class="order-meta" style="margin-bottom:8px">Khách: ${esc(o.customer||'Khách lẻ')}${o.phone?' · '+esc(o.phone):''}</div>
-    ${lines.length ? lines.map(l=>`<div class="receipt-line"><span>${esc(l.desc)} ×${l.qty}</span><b>${money(l.qty*l.price)}</b></div>`).join('') : '<div class="order-meta">Đơn hàng tổng hợp</div>'}
-    <div class="receipt-total"><span>Tổng cộng</span><span>${money(o.total)}</span></div>
-    <div class="receipt-line"><span>Đã thu / Cọc</span><span>${money(o.deposit||0)}</span></div>
-    <div class="receipt-line"><b>Còn phải thu</b><b>${money(remain)}</b></div>
-    <div class="receipt-line"><span>Trạng thái</span><span>${esc(o.status)}</span></div>
-    ${o.note ? `<div class="order-note">📝 Ghi chú: ${esc(o.note)}</div>` : ''}
-  `;
-  document.getElementById('exportSheet').classList.remove('hidden');
-}
-function closeExportSheet(){
-  exportingId = null;
-  document.getElementById('exportSheet').classList.add('hidden');
-}
-function exportOrderImage(){
-  const o = orders.find(x=>x.id===exportingId);
-  if(!o) return;
-  const lines = getReceiptLines(o);
-  const remain = Math.max(0, (Number(o.total)||0) - (Number(o.deposit)||0));
-  const canvas = document.createElement('canvas');
-  const w = 780;
-  const h = 520 + lines.length * 42 + (o.note ? 70 : 0);
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,w,h);
-  let y = 44;
-  ctx.fillStyle = '#1c1c1e'; ctx.font = 'bold 28px Arial,sans-serif';
-  ctx.fillText(shop.shop || 'Cửa hàng của tôi', 40, y); y += 30;
-  ctx.fillStyle = '#636366'; ctx.font = '18px Arial,sans-serif';
-  if(shop.address){ ctx.fillText('ĐC: ' + shop.address, 40, y); y += 26; }
-  if(shop.phone){ ctx.fillText('ĐT: ' + shop.phone, 40, y); y += 26; }
-  y += 8;
-  ctx.strokeStyle = '#d1d1d6'; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(w-40,y); ctx.stroke(); ctx.setLineDash([]);
-  y += 36;
-  ctx.fillStyle = '#1c1c1e'; ctx.font = 'bold 22px Arial,sans-serif';
-  ctx.fillText('PHIẾU ĐƠN HÀNG · ' + o.code, 40, y);
-  ctx.textAlign = 'right'; ctx.font = '19px Arial,sans-serif'; ctx.fillText(o.date || '', w-40, y); ctx.textAlign = 'left';
-  y += 32;
-  ctx.fillStyle = '#3a3a3c'; ctx.font = '19px Arial,sans-serif';
-  ctx.fillText('Khách hàng: ' + (o.customer||'Khách lẻ') + (o.phone?' · '+o.phone:''), 40, y);
-  y += 36;
-  ctx.font = '19px Arial,sans-serif'; ctx.fillStyle = '#1c1c1e';
-  if(lines.length){
-    lines.forEach(l=>{
-      ctx.fillText(l.desc + ' ×' + l.qty, 40, y);
-      ctx.textAlign = 'right'; ctx.fillText(money(l.qty*l.price), w-40, y); ctx.textAlign = 'left';
-      y += 38;
-    });
-  } else {
-    ctx.fillText('Đơn hàng tổng hợp', 40, y); y += 38;
-  }
-  ctx.strokeStyle = '#1c1c1e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(w-40,y); ctx.stroke();
-  y += 36;
-  ctx.font = 'bold 24px Arial,sans-serif'; ctx.fillText('Tổng cộng', 40, y);
-  ctx.textAlign = 'right'; ctx.fillText(money(o.total), w-40, y); ctx.textAlign = 'left';
-  y += 34;
-  ctx.font = '19px Arial,sans-serif'; ctx.fillText('Đã thu / Cọc', 40, y);
-  ctx.textAlign = 'right'; ctx.fillText(money(o.deposit||0), w-40, y); ctx.textAlign = 'left';
-  y += 32;
-  ctx.font = 'bold 20px Arial,sans-serif'; ctx.fillText('Còn phải thu', 40, y);
-  ctx.textAlign = 'right'; ctx.fillText(money(remain), w-40, y); ctx.textAlign = 'left';
-  y += 32;
-  ctx.font = '18px Arial,sans-serif'; ctx.fillStyle = '#007aff'; ctx.fillText('Trạng thái: ' + o.status, 40, y);
-  if(o.note){
-    y += 40; ctx.fillStyle = '#3a3a3c'; ctx.font = 'italic 18px Arial,sans-serif';
-    ctx.fillText('Ghi chú: ' + o.note.slice(0,68), 40, y);
-  }
-  canvas.toBlob(async blob=>{
-    if(!blob) return;
-    const fileName = (o.code || 'don-hang') + '.png';
-    if(navigator.canShare && navigator.canShare({files:[new File([blob],fileName,{type:'image/png'})]})){
-      try{
-        await navigator.share({files:[new File([blob],fileName,{type:'image/png'})],title:'Đơn hàng '+o.code});
-        showToast('Đã mở chia sẻ ảnh'); return;
-      }catch(e){}
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = fileName; a.click();
-    URL.revokeObjectURL(a.href);
-    showToast('Đã xuất file ảnh ' + fileName);
-  }, 'image/png');
-}
-function exportOrderPDF(){
-  const o = orders.find(x=>x.id===exportingId);
-  if(!o) return;
-  const lines = getReceiptLines(o);
-  const remain = Math.max(0, (Number(o.total)||0) - (Number(o.deposit)||0));
-  const w = window.open('','_blank','width=620,height=780');
-  if(!w){ showToast('Hãy cho phép pop-up để xuất PDF'); return; }
-  const rows = lines.length
-    ? lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.desc)}</td><td style="text-align:center">${l.qty}</td><td style="text-align:right">${money(l.price)}</td><td style="text-align:right">${money(l.qty*l.price)}</td></tr>`).join('')
-    : `<tr><td colspan="5" style="text-align:center">Đơn hàng tổng hợp</td></tr>`;
-  w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(o.code)}</title>
-  <style>body{font-family:Arial,sans-serif;padding:24px;color:#111;max-width:680px;margin:auto}
-  .head{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px}
-  h2{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:14px 0}
-  th,td{border:1px solid #ccc;padding:8px;font-size:13px}th{background:#f5f5f5}
-  .sum{margin-left:auto;width:300px}.sum div{display:flex;justify-content:space-between;padding:4px 0}
-  .note{margin-top:14px;padding:10px;background:#f7f7f9;border-radius:6px;font-size:13px}</style></head><body>
-  <div class="head"><h2>${esc(shop.shop||'Cửa hàng của tôi')}</h2>
-  <div>${shop.address?'Địa chỉ: '+esc(shop.address)+' · ':''}${shop.phone?'ĐT: '+esc(shop.phone):''}</div></div>
-  <div style="display:flex;justify-content:space-between"><b>Mã đơn: ${esc(o.code)}</b><span>Ngày: ${esc(o.date)}</span></div>
-  <div>Khách hàng: <b>${esc(o.customer||'Khách lẻ')}</b>${o.phone?' · '+esc(o.phone):''}</div>
-  <table><thead><tr><th>#</th><th>Mô tả</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="sum"><div><b>Tổng cộng:</b><b>${money(o.total)}</b></div>
-  <div><span>Đã thu / Cọc:</span><span>${money(o.deposit||0)}</span></div>
-  <div><b>Còn phải thu:</b><b>${money(remain)}</b></div>
-  <div><span>Trạng thái:</span><span>${esc(o.status)}</span></div></div>
-  ${o.note?`<div class="note"><b>Ghi chú:</b> ${esc(o.note)}</div>`:''}
-  <scr`+`ipt>window.onload=()=>setTimeout(()=>window.print(),250)</scr`+`ipt></body></html>`);
-  w.document.close();
-}
-function renderRevenue(){
-  const t = today(), ym = t.slice(0,7);
-  const revToday = orders.filter(o=>o.status==='Đã thanh toán'&&o.date===t).reduce((s,o)=>s+o.total,0);
-  const revMonth = orders.filter(o=>o.status==='Đã thanh toán'&&o.date.startsWith(ym)).reduce((s,o)=>s+o.total,0);
-  const countPaid = orders.filter(o=>o.status==='Đã thanh toán').length;
-  const unpaid = orders.reduce((s,o)=>s+Math.max(0,o.total-(o.deposit||0)),0);
-  document.getElementById('revToday').textContent = money(revToday);
-  document.getElementById('revMonth').textContent = money(revMonth);
-  document.getElementById('countPaid').textContent = countPaid;
-  document.getElementById('revUnpaid').textContent = money(unpaid);
-
-  const days=[];
-  for(let i=6;i>=0;i--){
-    const d=new Date(); d.setDate(d.getDate()-i);
-    const k=d.toISOString().slice(0,10);
-    const v=orders.filter(o=>o.status==='Đã thanh toán'&&o.date===k).reduce((s,o)=>s+o.total,0);
-    days.push({label:k.slice(8,10)+'/'+k.slice(5,7),v});
-  }
-  const max=Math.max(1,...days.map(x=>x.v));
-  document.getElementById('revBars').innerHTML = days.map(x=>`
-    <div class="bar-item">
-      <span>${x.label}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${(x.v/max*100).toFixed(1)}%"></div></div>
-      <b style="text-align:right">${money(x.v)}</b>
-    </div>
-  `).join('');
-}
-function openSyncSheet(){
-  document.getElementById('lastSyncText').textContent = new Date().toLocaleTimeString('vi-VN');
-  document.getElementById('syncSheet').classList.remove('hidden');
-}
-function exportSyncJSON(){
-  const payload = {products:[],orders,expenses:[],purchases:[],profile:shop};
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
-  a.download='mobile-orders-'+today()+'.json';
-  a.click();
-  showToast('Đã xuất JSON tương thích Web v7.3');
-}
-function importSyncJSON(e){
-  const f=e.target.files[0]; if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{
-    try{
-      const d=JSON.parse(r.result);
-      if(!Array.isArray(d.orders)) throw new Error();
-      orders=d.orders; persistOrders();
-      if(d.profile && typeof d.profile==='object'){
-        shop={shop:d.profile.shop||shop.shop,address:d.profile.address||'',phone:d.profile.phone||''};
-        persistShop();
-      }
-      renderOrders(); renderRevenue(); fillShopForm();
-      document.getElementById('syncSheet').classList.add('hidden');
-      showToast('Đã nhập '+orders.length+' đơn từ Web');
-    }catch(err){ showToast('File JSON không hợp lệ'); }
-  };
-  r.readAsText(f);
-  e.target.value='';
-}
-fillShopForm();
-renderOrders();
-</script>
-</body>
-</html>
