@@ -224,9 +224,8 @@ html,body{margin:0;padding:0;width:100%;min-height:100dvh;background:var(--bg);f
 </div>
 
 <script>
-// === CẤU HÌNH SUPABASE CỦA BẠN ===
-const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_PUBLISHABLE_OR_ANON_KEY';
+const SUPABASE_URL = 'https://oqibhxdbgwugnstucuze.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_pn8OgM8kEIknWxLOGRkfUg_1dNbZvF5';
 
 window.addEventListener('error',function(e){var b=document.getElementById('errBar');if(b){b.style.display='block';b.textContent='Lỗi JS: '+(e.message||'không xác định');}});
 
@@ -259,7 +258,7 @@ function persistSession(s){session=s;if(s)writeStore(SESSION_KEY,JSON.stringify(
 function markPending(ids){pendingIds=Array.from(new Set([...pendingIds,...(ids||[]).map(String)]));writeStore(QUEUE_KEY,JSON.stringify(pendingIds))}
 function clearPending(ids){const set=new Set((ids||[]).map(String));pendingIds=pendingIds.filter(id=>!set.has(id));writeStore(QUEUE_KEY,JSON.stringify(pendingIds))}
 
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2400)}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),4000)}
 function switchTab(btn,title){document.querySelectorAll('.content section').forEach(s=>s.classList.add('hidden'));document.getElementById(btn.dataset.tab).classList.remove('hidden');document.querySelectorAll('.tab-bar button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('pageTitle').textContent=title;window.scrollTo({top:0,behavior:'smooth'});if(btn.dataset.tab==='tabOrders')renderOrders();if(btn.dataset.tab==='tabRevenue')renderRevenue();if(btn.dataset.tab==='tabShop')fillShopForm()}
 function setFilter(btn){document.querySelectorAll('#filterSeg button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentFilter=btn.dataset.st;renderOrders()}
 function badgeClass(st){return st==='Đã thanh toán'?'paid':st==='Thanh toán một phần'?'partial':'unpaid'}
@@ -331,7 +330,6 @@ function exportOrderPDF(){const o=orders.find(x=>x.id===exportingId);if(!o)retur
 
 function renderRevenue(){const t=today(),ym=t.slice(0,7),vis=orders.filter(o=>!o.deletedAt);document.getElementById('revToday').textContent=money(vis.filter(o=>o.status==='Đã thanh toán'&&o.date===t).reduce((s,o)=>s+o.total,0));document.getElementById('revMonth').textContent=money(vis.filter(o=>o.status==='Đã thanh toán'&&o.date.startsWith(ym)).reduce((s,o)=>s+o.total,0));document.getElementById('countPaid').textContent=vis.filter(o=>o.status==='Đã thanh toán').length;document.getElementById('revUnpaid').textContent=money(vis.reduce((s,o)=>s+Math.max(0,o.total-(o.deposit||0)),0));const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);days.push({label:k.slice(8,10)+'/'+k.slice(5,7),v:vis.filter(o=>o.status==='Đã thanh toán'&&o.date===k).reduce((s,o)=>s+o.total,0)})}const max=Math.max(1,...days.map(x=>x.v));document.getElementById('revBars').innerHTML=days.map(x=>`<div class="bar-item"><span>${x.label}</span><div class="bar-track"><div class="bar-fill" style="width:${(x.v/max*100).toFixed(1)}%"></div></div><b style="text-align:right">${money(x.v)}</b></div>`).join('')}
 
-// === SUPABASE SYNC (TÍCH HỢP SẴN) ===
 function isCloudConfigured(){return SUPABASE_URL.startsWith('http')&&!SUPABASE_URL.includes('YOUR_PROJECT')&&SUPABASE_ANON_KEY&&!SUPABASE_ANON_KEY.includes('YOUR_PUBLISHABLE_OR_ANON_KEY')}
 
 function updateSyncUI(){
@@ -478,69 +476,6 @@ async function runCloudSync(silent=false,focusIds=null){
   }finally{
     isSyncing=false;if(btn)btn.disabled=false;
   }
-}  if(focusIds&&focusIds.length)markPending(focusIds);
-  if(!isCloudConfigured()||!session?.access_token||isSyncing)return;
-  isSyncing=true;
-  const btn=document.getElementById('btnSyncNow');if(btn)btn.disabled=true;
-  try{
-    await refreshSessionIfNeeded();
-    const base=SUPABASE_URL.replace(/\/+$/,'');
-    const shopId=session.user?.id;
-    const h={'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`};
-
-    // 1. Đẩy hồ sơ cửa hàng
-    if(shop&&(shop.shop||shop.address||shop.phone)){
-      await fetch(`${base}/rest/v1/shop_profiles?on_conflict=shop_id`,{
-        method:'POST',headers:{...h,Prefer:'resolution=merge-duplicates,return=minimal'},
-        body:JSON.stringify({shop_id:shopId,shop:shop.shop||'',address:shop.address||'',phone:shop.phone||'',updated_at:shop.updatedAt||new Date().toISOString()})
-      });
-    }
-
-    // 2. Đẩy đơn hàng (ưu tiên hàng đợi offline + focusIds; nếu bấm nút tay thì đẩy tất cả)
-    const idsToPush=focusIds||pendingIds;
-    const toPush=idsToPush&&idsToPush.length?orders.filter(o=>idsToPush.includes(String(o.id))):orders;
-    for(let i=0;i<toPush.length;i+=100){
-      const batch=toPush.slice(i,i+100).map(o=>toDbOrder(o,shopId));
-      const r=await fetch(`${base}/rest/v1/orders?on_conflict=shop_id,id`,{method:'POST',headers:{...h,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(batch)});
-      if(!r.ok)throw new Error('Lỗi đẩy đơn hàng');
-    }
-    clearPending(toPush.map(o=>o.id));
-
-    // 3. Kéo đơn hàng từ Cloud và gộp theo updatedAt
-    const pullRes=await fetch(`${base}/rest/v1/orders?select=*&order=updated_at.desc`,{headers:h});
-    if(!pullRes.ok)throw new Error('Lỗi kéo đơn hàng');
-    const remoteOrders=(await pullRes.json()).map(fromDbOrder);
-
-    const map=new Map();
-    for(const o of orders)map.set(String(o.id),o);
-    for(const r of remoteOrders){
-      const cur=map.get(String(r.id));
-      const tLocal=Date.parse(cur?.updatedAt||0)||0;
-      const tRemote=Date.parse(r.updatedAt||0)||0;
-      if(!cur||tRemote>=tLocal)map.set(String(r.id),Object.assign({},cur,r));
-    }
-    orders=Array.from(map.values()).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-    persistOrders();
-
-    // 4. Kéo hồ sơ cửa hàng nếu mới hơn
-    const profRes=await fetch(`${base}/rest/v1/shop_profiles?select=*&limit=1`,{headers:h});
-    const profRows=profRes.ok?await profRes.json():[];
-    if(profRows[0]){
-      const rp=profRows[0];
-      if((Date.parse(rp.updated_at||0)||0)>=(Date.parse(shop.updatedAt||0)||0)){
-        shop={shop:rp.shop||'',address:rp.address||'',phone:rp.phone||'',updatedAt:rp.updated_at};
-        persistShop();fillShopForm();
-      }
-    }
-
-    writeStore(SYNC_TIME_KEY,new Date().toISOString());
-    renderOrders();renderRevenue();updateSyncUI();
-    if(!silent)showToast('Đã đồng bộ Cloud ('+orders.filter(o=>!o.deletedAt).length+' đơn)');
-  }catch(err){
-    if(!silent)showToast('Lỗi sync: '+err.message);
-  }finally{
-    isSyncing=false;if(btn)btn.disabled=false;
-  }
 }
 
 function exportSyncJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products:[],orders,expenses:[],purchases:[],profile:shop},null,2)],{type:'application/json'}));a.download='mobile-orders-'+today()+'.json';a.click();showToast('Đã xuất JSON')}
@@ -549,29 +484,5 @@ function importSyncJSON(e){const f=e.target.files[0];if(!f)return;const r=new Fi
 fillShopForm();renderOrders();updateSyncUI();
 if(isCloudConfigured()&&session?.access_token)runCloudSync(true,null);
 </script>
-<script src="./sync.js"></script>
-  <script>
-    CloudSync.init({
-      url: https://oqibhxdbgwugnstucuze.supabase.co/rest/v1/
-      anonKey: sb_publishable_pn8OgM8kEIknWxLOGRkfUg_1dNbZvF5
-    });
-
-    let isPushing = false;
-    async function pushCloud(orderIds = null, silent = false) {
-      if (orderIds && orderIds.length) CloudSync.markPending(orderIds);
-      if (!CloudSync.isLoggedIn() || isPushing) return;
-      isPushing = true;
-      try {
-        const res = await CloudSync.pushMobileData({ orders, profile: shop, orderIds });
-        if (typeof updateSyncUI === 'function') updateSyncUI();
-        if (!silent) showToast(`Đã đẩy ${res.pushedCount} đơn lên Cloud`);
-      } catch (err) {
-        if (!silent) showToast('Lỗi đẩy Cloud: ' + err.message);
-      } finally {
-        isPushing = false;
-      }
-    }
-  </script>
-</body>
 </body>
 </html>
