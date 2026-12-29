@@ -242,34 +242,29 @@ function exportSyncJSON(){const a=document.createElement('a');a.href=URL.createO
 function importSyncJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.orders))throw new Error();orders=d.orders;persistOrders();if(d.profile&&typeof d.profile==='object'){shop={shop:d.profile.shop||shop.shop,address:d.profile.address||'',phone:d.profile.phone||''};persistShop()}renderOrders();renderRevenue();fillShopForm();document.getElementById('syncSheet').classList.add('hidden');showToast('Đã nhập '+orders.length+' đơn từ Web')}catch(err){showToast('File JSON không hợp lệ')}};r.readAsText(f);e.target.value=''}
 fillShopForm();renderOrders();
 </script>
-  <script src="./sync.js"></script>
- CloudSync.init({
-  url: 'https://YOUR_PROJECT.supabase.co',
-  anonKey: 'YOUR_PUBLISHABLE_OR_ANON_KEY'
-});
+<script src="./sync.js"></script>
+  <script>
+    CloudSync.init({
+      url: 'https://YOUR_PROJECT.supabase.co',
+      anonKey: 'YOUR_PUBLISHABLE_OR_ANON_KEY'
+    });
 
-let isSyncing = false;
-async function runCloudSync(silent = false) {
-  if (!CloudSync.isLoggedIn() || isSyncing) return;
-  isSyncing = true;
-  try {
-    const res = await CloudSync.syncOrdersAndProfile({ orders, profile: shop });
-    orders = res.orders;
-    if (res.profile) shop = res.profile;
-    persistOrders();
-    persistShop();
-    fillShopForm();
-    renderOrders();
-    renderRevenue();
-    if (!silent) showToast('Đã đồng bộ Cloud');
-  } catch (err) {
-    if (!silent) showToast('Lỗi sync: ' + err.message);
-  } finally {
-    isSyncing = false;
-  }
-}
-  <button type="button" class="btn-ios full" style="margin-bottom:8px" onclick="runCloudSync(false)">
-  ↻ Đồng bộ Cloud ngay
-</button>
+    let isPushing = false;
+    async function pushCloud(orderIds = null, silent = false) {
+      if (orderIds && orderIds.length) CloudSync.markPending(orderIds);
+      if (!CloudSync.isLoggedIn() || isPushing) return;
+      isPushing = true;
+      try {
+        const res = await CloudSync.pushMobileData({ orders, profile: shop, orderIds });
+        if (typeof updateSyncUI === 'function') updateSyncUI();
+        if (!silent) showToast(`Đã đẩy ${res.pushedCount} đơn lên Cloud`);
+      } catch (err) {
+        if (!silent) showToast('Lỗi đẩy Cloud: ' + err.message);
+      } finally {
+        isPushing = false;
+      }
+    }
+  </script>
+</body>
 </body>
 </html>
