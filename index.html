@@ -41,8 +41,9 @@ html,body{margin:0;padding:0;width:100%;min-height:100dvh;background:var(--bg);f
 .badge.paid{background:#e7f9ec;color:#1b8a3b}.badge.unpaid{background:#fff2e5;color:#c96700}.badge.partial{background:#e8f2ff;color:#0055cc}
 .btn-ios{border:0;border-radius:12px;min-height:44px;padding:11px 16px;font-size:16px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn-ios:active{opacity:0.82}
+.btn-ios:disabled{opacity:0.55;cursor:not-allowed}
 .btn-ios.sm{min-height:34px;padding:6px 11px;font-size:13px;border-radius:9px}
-.btn-ios.soft{background:#e8f2ff;color:var(--blue)}.btn-ios.ghost{background:#e5e5ea;color:#1c1c1e}.btn-ios.green{background:#e7f9ec;color:#1b8a3b}.btn-ios.full{width:100%}
+.btn-ios.soft{background:#e8f2ff;color:var(--blue)}.btn-ios.ghost{background:#e5e5ea;color:#1c1c1e}.btn-ios.green{background:#e7f9ec;color:#1b8a3b}.btn-ios.red{background:#ffe8e6;color:#c62828}.btn-ios.full{width:100%}
 .form-card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
 .form-title{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:0 0 10px;letter-spacing:0.3px}
 .field{margin-bottom:10px}.field:last-child{margin-bottom:0}
@@ -74,6 +75,7 @@ html,body{margin:0;padding:0;width:100%;min-height:100dvh;background:var(--bg);f
 .receipt-shop{font-size:16px;font-weight:800}.receipt-line{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
 .receipt-total{border-top:1.5px solid #1c1c1e;margin-top:8px;padding-top:8px;font-weight:800;font-size:15px;display:flex;justify-content:space-between}
 #errBar{background:#ffe5e5;color:#9b1c1c;padding:8px 12px;font-size:12px;border-bottom:1px solid #f5b5b5;display:none}
+.cloud-status{font-size:12.5px;padding:8px 10px;border-radius:10px;background:#f2f2f7;margin-bottom:10px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -154,6 +156,7 @@ html,body{margin:0;padding:0;width:100%;min-height:100dvh;background:var(--bg);f
     <button type="button" data-tab="tabShop" onclick="switchTab(this,'Cửa hàng')"><span class="ico">⌂</span>Cửa hàng</button>
   </nav>
 
+  <!-- SHEET CHỈNH SỬA ĐƠN HÀNG -->
   <div id="editSheet" class="sheet-bg hidden" onclick="if(event.target===this)closeEditSheet()">
     <div class="sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -177,6 +180,7 @@ html,body{margin:0;padding:0;width:100%;min-height:100dvh;background:var(--bg);f
     </div>
   </div>
 
+  <!-- SHEET XUẤT ẢNH / PDF -->
   <div id="exportSheet" class="sheet-bg hidden" onclick="if(event.target===this)closeExportSheet()">
     <div class="sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -190,63 +194,289 @@ html,body{margin:0;padding:0;width:100%;min-height:100dvh;background:var(--bg);f
     </div>
   </div>
 
+  <!-- SHEET ĐỒNG BỘ SUPABASE + JSON -->
   <div id="syncSheet" class="sheet-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
     <div class="sheet">
-      <div class="form-title">Đồng bộ Mobile ↔ Web v7.3</div>
-      <p style="font-size:13.5px;color:#555;margin-top:0;line-height:1.45">Xuất/nhập JSON gồm cả <b>orders</b> và <b>profile</b> (tên cửa hàng, địa chỉ, SĐT) để đồng bộ với bản Web v7.3.</p>
-      <div style="font-size:13px;margin-bottom:12px">Lần đồng bộ gần nhất: <b id="lastSyncText">Vừa xong</b></div>
-      <button type="button" class="btn-ios full" style="margin-bottom:8px" onclick="exportSyncJSON()">⬇ Xuất file cho Web (.json)</button>
-      <button type="button" class="btn-ios soft full" style="margin-bottom:8px" onclick="document.getElementById('importFile').click()">⬆ Nhập file từ Web v7.3 (.json)</button>
-      <input id="importFile" type="file" accept=".json" hidden onchange="importSyncJSON(event)">
+      <div class="form-title">Đồng bộ Cloud (Supabase)</div>
+      <div id="cloudStatusBox" class="cloud-status">Chưa đăng nhập Cloud.</div>
+
+      <div id="authFormBox" class="form-card">
+        <div class="field"><label>Email tài khoản</label><input id="authEmail" type="email" inputmode="email" autocomplete="email" placeholder="owner@cuahang.vn"></div>
+        <div class="field"><label>Mật khẩu</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+        <button type="button" id="btnSignIn" class="btn-ios full" style="margin-top:6px" onclick="handleSignIn()">Đăng nhập Cloud</button>
+      </div>
+
+      <div id="loggedInBox" class="hidden" style="margin-bottom:10px">
+        <button type="button" id="btnSyncNow" class="btn-ios full" style="margin-bottom:8px" onclick="runCloudSync(false)">↻ Đồng bộ Cloud ngay</button>
+        <button type="button" class="btn-ios red full" onclick="handleSignOut()">Đăng xuất</button>
+      </div>
+
+      <div class="form-card">
+        <div class="form-title">Dự phòng thủ công (.json)</div>
+        <div style="font-size:13px;margin-bottom:10px">Lần đồng bộ gần nhất: <b id="lastSyncText">Chưa có</b></div>
+        <button type="button" class="btn-ios soft full" style="margin-bottom:8px" onclick="exportSyncJSON()">⬇ Xuất file (.json)</button>
+        <button type="button" class="btn-ios ghost full" onclick="document.getElementById('importFile').click()">⬆ Nhập file (.json)</button>
+        <input id="importFile" type="file" accept=".json" hidden onchange="importSyncJSON(event)">
+      </div>
       <button type="button" class="btn-ios ghost full" onclick="document.getElementById('syncSheet').classList.add('hidden')">Đóng</button>
     </div>
   </div>
 </div>
 
 <script>
+// === CẤU HÌNH SUPABASE CỦA BẠN ===
+const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_PUBLISHABLE_OR_ANON_KEY';
+
 window.addEventListener('error',function(e){var b=document.getElementById('errBar');if(b){b.style.display='block';b.textContent='Lỗi JS: '+(e.message||'không xác định');}});
-const ORDERS_KEY='bhp_ios_demo_orders_v1',SHOP_KEY='bhp_ios_demo_shop_v1';
+
+const ORDERS_KEY='bhp_ios_demo_orders_v1';
+const SHOP_KEY='bhp_ios_demo_shop_v1';
+const SESSION_KEY='bhp_supabase_session_v1';
+const SYNC_TIME_KEY='bhp_last_sync_at_v1';
+const QUEUE_KEY='bhp_sync_queue_v1';
+
 const memStore={};
 const money=n=>new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0}).format(Number(n)||0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
+
 function readStore(k){try{return localStorage.getItem(k)}catch(e){return memStore[k]||null}}
 function writeStore(k,v){try{localStorage.setItem(k,v)}catch(e){memStore[k]=v}}
+function removeStore(k){try{localStorage.removeItem(k)}catch(e){delete memStore[k]}}
+
 function loadOrders(){try{const r=readStore(ORDERS_KEY);if(r)return JSON.parse(r)}catch(e){}return [{id:'demo-1',code:'DH-261201',date:today(),customer:'Chị Minh Anh',phone:'0903 123 456',total:450000,deposit:450000,status:'Đã thanh toán',note:'Giao trước 17h',customItems:[{desc:'Bó hoa hồng đỏ',qty:1,price:450000}]},{id:'demo-2',code:'DH-261202',date:today(),customer:'Anh Hoàng',phone:'0912 888 999',total:680000,deposit:200000,status:'Thanh toán một phần',note:'Cọc CK',customItems:[{desc:'Giỏ quà trái cây',qty:1,price:680000}]}]}
-function loadShop(){try{const r=readStore(SHOP_KEY);if(r)return JSON.parse(r)}catch(e){}return {shop:'Cửa hàng của tôi',address:'',phone:''}}
-let orders=loadOrders(),shop=loadShop(),currentFilter='',cart=[],editCart=[],editingId=null,exportingId=null,toastTimer=null;
+function loadShop(){try{const r=readStore(SHOP_KEY);if(r)return JSON.parse(r)}catch(e){}return {shop:'Cửa hàng của tôi',address:'',phone:'',updatedAt:''}}
+function loadSession(){try{const r=JSON.parse(readStore(SESSION_KEY)||'null');return r&&r.access_token?r:null}catch(e){return null}}
+function loadQueue(){try{const r=JSON.parse(readStore(QUEUE_KEY)||'[]');return Array.isArray(r)?r:[]}catch(e){return []}}
+
+let orders=loadOrders(),shop=loadShop(),session=loadSession(),pendingIds=loadQueue();
+let currentFilter='',cart=[],editCart=[],editingId=null,exportingId=null,toastTimer=null,isSyncing=false;
+
 function persistOrders(){writeStore(ORDERS_KEY,JSON.stringify(orders))}
 function persistShop(){writeStore(SHOP_KEY,JSON.stringify(shop))}
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2200)}
+function persistSession(s){session=s;if(s)writeStore(SESSION_KEY,JSON.stringify(s));else removeStore(SESSION_KEY)}
+function markPending(ids){pendingIds=Array.from(new Set([...pendingIds,...(ids||[]).map(String)]));writeStore(QUEUE_KEY,JSON.stringify(pendingIds))}
+function clearPending(ids){const set=new Set((ids||[]).map(String));pendingIds=pendingIds.filter(id=>!set.has(id));writeStore(QUEUE_KEY,JSON.stringify(pendingIds))}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2400)}
 function switchTab(btn,title){document.querySelectorAll('.content section').forEach(s=>s.classList.add('hidden'));document.getElementById(btn.dataset.tab).classList.remove('hidden');document.querySelectorAll('.tab-bar button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('pageTitle').textContent=title;window.scrollTo({top:0,behavior:'smooth'});if(btn.dataset.tab==='tabOrders')renderOrders();if(btn.dataset.tab==='tabRevenue')renderRevenue();if(btn.dataset.tab==='tabShop')fillShopForm()}
 function setFilter(btn){document.querySelectorAll('#filterSeg button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');currentFilter=btn.dataset.st;renderOrders()}
 function badgeClass(st){return st==='Đã thanh toán'?'paid':st==='Thanh toán một phần'?'partial':'unpaid'}
-function togglePaid(id){const o=orders.find(x=>x.id===id);if(!o)return;if(o.status==='Đã thanh toán'){o.status='Chưa thanh toán';o.deposit=0}else{o.status='Đã thanh toán';o.deposit=o.total}persistOrders();renderOrders();renderRevenue();showToast(o.code+' → '+o.status)}
-function renderOrders(){const q=(document.getElementById('searchInput').value||'').toLowerCase();const list=orders.filter(o=>((o.code+' '+(o.customer||'')+' '+(o.phone||'')+' '+(o.note||'')).toLowerCase().includes(q))&&(!currentFilter||o.status===currentFilter));document.getElementById('orderList').innerHTML=list.length?list.map(o=>`<div class="order-card"><div class="order-top"><div><div class="order-code">${esc(o.code)} · ${esc(o.customer||'Khách lẻ')}</div><div class="order-meta">${esc(o.date)}${o.phone?' · '+esc(o.phone):''}</div></div><div class="order-total">${money(o.total)}</div></div>${o.note?`<div class="order-note">📝 ${esc(o.note)}</div>`:''}<div class="order-foot"><span class="badge ${badgeClass(o.status)}">${esc(o.status)}</span><div class="order-actions"><button type="button" class="btn-ios sm ghost" onclick="openEditOrder('${esc(o.id)}')">Sửa</button><button type="button" class="btn-ios sm green" onclick="openExportOrder('${esc(o.id)}')">Xuất</button><button type="button" class="btn-ios sm soft" onclick="togglePaid('${esc(o.id)}')">${o.status==='Đã thanh toán'?'Chưa thu':'Đã thu'}</button></div></div></div>`).join(''):'<div style="text-align:center;color:var(--muted);padding:30px">Chưa có đơn hàng phù hợp.</div>'}
+
+function togglePaid(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  if(o.status==='Đã thanh toán'){o.status='Chưa thanh toán';o.deposit=0}else{o.status='Đã thanh toán';o.deposit=o.total}
+  o.updatedAt=new Date().toISOString();
+  persistOrders();renderOrders();renderRevenue();
+  showToast(o.code+' → '+o.status);
+  runCloudSync(true,[o.id]);
+}
+
+function renderOrders(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const list=orders.filter(o=>!o.deletedAt&&((o.code+' '+(o.customer||'')+' '+(o.phone||'')+' '+(o.note||'')).toLowerCase().includes(q))&&(!currentFilter||o.status===currentFilter));
+  document.getElementById('orderList').innerHTML=list.length?list.map(o=>`<div class="order-card"><div class="order-top"><div><div class="order-code">${esc(o.code)} · ${esc(o.customer||'Khách lẻ')}</div><div class="order-meta">${esc(o.date)}${o.phone?' · '+esc(o.phone):''}</div></div><div class="order-total">${money(o.total)}</div></div>${o.note?`<div class="order-note">📝 ${esc(o.note)}</div>`:''}<div class="order-foot"><span class="badge ${badgeClass(o.status)}">${esc(o.status)}</span><div class="order-actions"><button type="button" class="btn-ios sm ghost" onclick="openEditOrder('${esc(o.id)}')">Sửa</button><button type="button" class="btn-ios sm green" onclick="openExportOrder('${esc(o.id)}')">Xuất</button><button type="button" class="btn-ios sm soft" onclick="togglePaid('${esc(o.id)}')">${o.status==='Đã thanh toán'?'Chưa thu':'Đã thu'}</button></div></div></div>`).join(''):'<div style="text-align:center;color:var(--muted);padding:30px">Chưa có đơn hàng phù hợp.</div>';
+}
+
 function addItem(mode){const isEdit=mode==='edit',desc=document.getElementById(isEdit?'eiDesc':'iDesc').value.trim(),qty=Math.max(1,Number(document.getElementById(isEdit?'eiQty':'iQty').value)||1),price=Math.max(0,Number(document.getElementById(isEdit?'eiPrice':'iPrice').value)||0);if(!desc){showToast('Vui lòng nhập mô tả sản phẩm');return}(isEdit?editCart:cart).push({desc,qty,price});document.getElementById(isEdit?'eiDesc':'iDesc').value='';document.getElementById(isEdit?'eiQty':'iQty').value=1;document.getElementById(isEdit?'eiPrice':'iPrice').value='';renderCart(mode)}
 function renderCart(mode){const isEdit=mode==='edit',target=isEdit?editCart:cart,el=document.getElementById(isEdit?'editCartList':'cartList');el.innerHTML=target.map((x,i)=>`<div class="item-row"><div><b>${esc(x.desc)}</b><div class="order-meta">${x.qty} × ${money(x.price)}</div></div><div><b>${money(x.qty*x.price)}</b> <button type="button" class="btn-ios sm ghost" onclick="${isEdit?'editCart':'cart'}.splice(${i},1);renderCart('${mode}')">×</button></div></div>`).join('');const sum=target.reduce((s,x)=>s+x.qty*x.price,0);if(sum>0)document.getElementById(isEdit?'eTotal':'cTotal').value=sum}
-function saveNewOrder(){const total=Math.max(0,Number(document.getElementById('cTotal').value)||0);if(total<=0){showToast('Tổng tiền phải lớn hơn 0');return}const st=document.getElementById('cStatus').value;let dep=Math.max(0,Number(document.getElementById('cDeposit').value)||0);if(st==='Đã thanh toán')dep=total;orders.unshift({id:'m-'+Date.now(),code:'DH-'+Date.now().toString().slice(-6),date:today(),customer:document.getElementById('cCustomer').value.trim()||'Khách lẻ',phone:document.getElementById('cPhone').value.trim(),total,deposit:dep,status:st,note:document.getElementById('cNote').value.trim(),items:[],customItems:[...cart]});cart=[];renderCart('create');['cCustomer','cPhone','cNote'].forEach(id=>document.getElementById(id).value='');document.getElementById('cTotal').value=0;document.getElementById('cDeposit').value=0;persistOrders();showToast('Đã tạo đơn hàng mới');switchTab(document.querySelector('[data-tab="tabOrders"]'),'Đơn hàng')}
+
+function saveNewOrder(){
+  const total=Math.max(0,Number(document.getElementById('cTotal').value)||0);
+  if(total<=0){showToast('Tổng tiền phải lớn hơn 0');return}
+  const st=document.getElementById('cStatus').value;
+  let dep=Math.max(0,Number(document.getElementById('cDeposit').value)||0);
+  if(st==='Đã thanh toán')dep=total;
+  const now=new Date().toISOString();
+  const newOrder={id:'m-'+Date.now(),code:'DH-'+Date.now().toString().slice(-6),date:today(),customer:document.getElementById('cCustomer').value.trim()||'Khách lẻ',phone:document.getElementById('cPhone').value.trim(),total,deposit:dep,status:st,note:document.getElementById('cNote').value.trim(),items:[],customItems:[...cart],updatedAt:now,deletedAt:null};
+  orders.unshift(newOrder);
+  cart=[];renderCart('create');
+  ['cCustomer','cPhone','cNote'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cTotal').value=0;document.getElementById('cDeposit').value=0;
+  persistOrders();
+  showToast('Đã tạo đơn hàng mới');
+  switchTab(document.querySelector('[data-tab="tabOrders"]'),'Đơn hàng');
+  runCloudSync(true,[newOrder.id]);
+}
+
 function openEditOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;editingId=id;editCart=Array.isArray(o.customItems)?o.customItems.map(x=>({...x})):[];document.getElementById('editSheetTitle').textContent='Chỉnh sửa '+o.code;document.getElementById('eCustomer').value=o.customer||'';document.getElementById('ePhone').value=o.phone||'';document.getElementById('eTotal').value=o.total||0;document.getElementById('eDeposit').value=o.deposit||0;document.getElementById('eStatus').value=o.status||'Chưa thanh toán';document.getElementById('eNote').value=o.note||'';renderCart('edit');document.getElementById('editSheet').classList.remove('hidden')}
 function closeEditSheet(){editingId=null;document.getElementById('editSheet').classList.add('hidden')}
-function updateOrder(){const o=orders.find(x=>x.id===editingId);if(!o)return;const total=Math.max(0,Number(document.getElementById('eTotal').value)||0);if(total<=0){showToast('Tổng tiền phải lớn hơn 0');return}const st=document.getElementById('eStatus').value;let dep=Math.max(0,Number(document.getElementById('eDeposit').value)||0);if(st==='Đã thanh toán')dep=total;Object.assign(o,{customer:document.getElementById('eCustomer').value.trim()||'Khách lẻ',phone:document.getElementById('ePhone').value.trim(),total,deposit:dep,status:st,note:document.getElementById('eNote').value.trim(),customItems:[...editCart],updatedAt:new Date().toISOString()});persistOrders();closeEditSheet();renderOrders();renderRevenue();showToast('Đã cập nhật '+o.code)}
+
+function updateOrder(){
+  const o=orders.find(x=>x.id===editingId);if(!o)return;
+  const total=Math.max(0,Number(document.getElementById('eTotal').value)||0);
+  if(total<=0){showToast('Tổng tiền phải lớn hơn 0');return}
+  const st=document.getElementById('eStatus').value;
+  let dep=Math.max(0,Number(document.getElementById('eDeposit').value)||0);
+  if(st==='Đã thanh toán')dep=total;
+  Object.assign(o,{customer:document.getElementById('eCustomer').value.trim()||'Khách lẻ',phone:document.getElementById('ePhone').value.trim(),total,deposit:dep,status:st,note:document.getElementById('eNote').value.trim(),customItems:[...editCart],updatedAt:new Date().toISOString()});
+  persistOrders();closeEditSheet();renderOrders();renderRevenue();
+  showToast('Đã cập nhật '+o.code);
+  runCloudSync(true,[o.id]);
+}
+
 function fillShopForm(){document.getElementById('sName').value=shop.shop||'';document.getElementById('sAddress').value=shop.address||'';document.getElementById('sPhone').value=shop.phone||''}
-function saveShopProfile(){shop={shop:document.getElementById('sName').value.trim()||'Cửa hàng của tôi',address:document.getElementById('sAddress').value.trim(),phone:document.getElementById('sPhone').value.trim()};persistShop();showToast('Đã lưu thông tin cửa hàng')}
+function saveShopProfile(){
+  shop={shop:document.getElementById('sName').value.trim()||'Cửa hàng của tôi',address:document.getElementById('sAddress').value.trim(),phone:document.getElementById('sPhone').value.trim(),updatedAt:new Date().toISOString()};
+  persistShop();showToast('Đã lưu thông tin cửa hàng');
+  runCloudSync(true,null);
+}
+
 function getReceiptLines(o){const l=[];(o.items||[]).forEach(i=>l.push({desc:i.name||'Sản phẩm',qty:Number(i.qty)||1,price:Number(i.price)||0}));(o.customItems||[]).forEach(i=>l.push({desc:i.desc||'Mặt hàng',qty:Number(i.qty)||1,price:Number(i.price)||0}));return l}
 function openExportOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;exportingId=id;const lines=getReceiptLines(o),remain=Math.max(0,(Number(o.total)||0)-(Number(o.deposit)||0));document.getElementById('receiptPreview').innerHTML=`<div class="receipt-head"><div class="receipt-shop">${esc(shop.shop||'Cửa hàng của tôi')}</div>${shop.address?`<div class="order-meta">ĐC: ${esc(shop.address)}</div>`:''}${shop.phone?`<div class="order-meta">ĐT: ${esc(shop.phone)}</div>`:''}</div><div class="receipt-line"><b>Mã đơn: ${esc(o.code)}</b><span>${esc(o.date)}</span></div><div class="order-meta" style="margin-bottom:8px">Khách: ${esc(o.customer||'Khách lẻ')}${o.phone?' · '+esc(o.phone):''}</div>${lines.length?lines.map(l=>`<div class="receipt-line"><span>${esc(l.desc)} ×${l.qty}</span><b>${money(l.qty*l.price)}</b></div>`).join(''):'<div class="order-meta">Đơn hàng tổng hợp</div>'}<div class="receipt-total"><span>Tổng cộng</span><span>${money(o.total)}</span></div><div class="receipt-line"><span>Đã thu / Cọc</span><span>${money(o.deposit||0)}</span></div><div class="receipt-line"><b>Còn phải thu</b><b>${money(remain)}</b></div><div class="receipt-line"><span>Trạng thái</span><span>${esc(o.status)}</span></div>${o.note?`<div class="order-note">📝 Ghi chú: ${esc(o.note)}</div>`:''}`;document.getElementById('exportSheet').classList.remove('hidden')}
 function closeExportSheet(){exportingId=null;document.getElementById('exportSheet').classList.add('hidden')}
 function exportOrderImage(){const o=orders.find(x=>x.id===exportingId);if(!o)return;const lines=getReceiptLines(o),remain=Math.max(0,(Number(o.total)||0)-(Number(o.deposit)||0)),canvas=document.createElement('canvas'),w=780,h=520+lines.length*42+(o.note?70:0);canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);let y=44;ctx.fillStyle='#1c1c1e';ctx.font='bold 28px Arial,sans-serif';ctx.fillText(shop.shop||'Cửa hàng của tôi',40,y);y+=30;ctx.fillStyle='#636366';ctx.font='18px Arial,sans-serif';if(shop.address){ctx.fillText('ĐC: '+shop.address,40,y);y+=26}if(shop.phone){ctx.fillText('ĐT: '+shop.phone,40,y);y+=26}y+=8;ctx.strokeStyle='#d1d1d6';ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(w-40,y);ctx.stroke();ctx.setLineDash([]);y+=36;ctx.fillStyle='#1c1c1e';ctx.font='bold 22px Arial,sans-serif';ctx.fillText('PHIẾU ĐƠN HÀNG · '+o.code,40,y);ctx.textAlign='right';ctx.font='19px Arial,sans-serif';ctx.fillText(o.date||'',w-40,y);ctx.textAlign='left';y+=32;ctx.fillStyle='#3a3a3c';ctx.fillText('Khách hàng: '+(o.customer||'Khách lẻ')+(o.phone?' · '+o.phone:''),40,y);y+=36;ctx.fillStyle='#1c1c1e';if(lines.length){lines.forEach(l=>{ctx.fillText(l.desc+' ×'+l.qty,40,y);ctx.textAlign='right';ctx.fillText(money(l.qty*l.price),w-40,y);ctx.textAlign='left';y+=38})}else{ctx.fillText('Đơn hàng tổng hợp',40,y);y+=38}ctx.strokeStyle='#1c1c1e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(w-40,y);ctx.stroke();y+=36;ctx.font='bold 24px Arial,sans-serif';ctx.fillText('Tổng cộng',40,y);ctx.textAlign='right';ctx.fillText(money(o.total),w-40,y);ctx.textAlign='left';y+=34;ctx.font='19px Arial,sans-serif';ctx.fillText('Đã thu / Cọc',40,y);ctx.textAlign='right';ctx.fillText(money(o.deposit||0),w-40,y);ctx.textAlign='left';y+=32;ctx.font='bold 20px Arial,sans-serif';ctx.fillText('Còn phải thu',40,y);ctx.textAlign='right';ctx.fillText(money(remain),w-40,y);ctx.textAlign='left';y+=32;ctx.font='18px Arial,sans-serif';ctx.fillStyle='#007aff';ctx.fillText('Trạng thái: '+o.status,40,y);if(o.note){y+=40;ctx.fillStyle='#3a3a3c';ctx.font='italic 18px Arial,sans-serif';ctx.fillText('Ghi chú: '+o.note.slice(0,68),40,y)}canvas.toBlob(async blob=>{if(!blob)return;const fileName=(o.code||'don-hang')+'.png';try{const file=new File([blob],fileName,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Đơn hàng '+o.code});showToast('Đã mở chia sẻ ảnh');return}}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName;a.click();URL.revokeObjectURL(a.href);showToast('Đã xuất file ảnh '+fileName)},'image/png')}
 function exportOrderPDF(){const o=orders.find(x=>x.id===exportingId);if(!o)return;const lines=getReceiptLines(o),remain=Math.max(0,(Number(o.total)||0)-(Number(o.deposit)||0)),w=window.open('','_blank');if(!w){showToast('Hãy cho phép pop-up để xuất PDF');return}const rows=lines.length?lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.desc)}</td><td style="text-align:center">${l.qty}</td><td style="text-align:right">${money(l.price)}</td><td style="text-align:right">${money(l.qty*l.price)}</td></tr>`).join(''):`<tr><td colspan="5" style="text-align:center">Đơn hàng tổng hợp</td></tr>`;w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(o.code)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111;max-width:680px;margin:auto}.head{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px}h2{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #ccc;padding:8px;font-size:13px}th{background:#f5f5f5}.sum{margin-left:auto;width:300px}.sum div{display:flex;justify-content:space-between;padding:4px 0}.note{margin-top:14px;padding:10px;background:#f7f7f9;border-radius:6px;font-size:13px}</style></head><body><div class="head"><h2>${esc(shop.shop||'Cửa hàng của tôi')}</h2><div>${shop.address?'Địa chỉ: '+esc(shop.address)+' · ':''}${shop.phone?'ĐT: '+esc(shop.phone):''}</div></div><div style="display:flex;justify-content:space-between"><b>Mã đơn: ${esc(o.code)}</b><span>Ngày: ${esc(o.date)}</span></div><div>Khách hàng: <b>${esc(o.customer||'Khách lẻ')}</b>${o.phone?' · '+esc(o.phone):''}</div><table><thead><tr><th>#</th><th>Mô tả</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${rows}</tbody></table><div class="sum"><div><b>Tổng cộng:</b><b>${money(o.total)}</b></div><div><span>Đã thu / Cọc:</span><span>${money(o.deposit||0)}</span></div><div><b>Còn phải thu:</b><b>${money(remain)}</b></div><div><span>Trạng thái:</span><span>${esc(o.status)}</span></div></div>${o.note?`<div class="note"><b>Ghi chú:</b> ${esc(o.note)}</div>`:''}<script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);w.document.close()}
-function renderRevenue(){const t=today(),ym=t.slice(0,7);document.getElementById('revToday').textContent=money(orders.filter(o=>o.status==='Đã thanh toán'&&o.date===t).reduce((s,o)=>s+o.total,0));document.getElementById('revMonth').textContent=money(orders.filter(o=>o.status==='Đã thanh toán'&&o.date.startsWith(ym)).reduce((s,o)=>s+o.total,0));document.getElementById('countPaid').textContent=orders.filter(o=>o.status==='Đã thanh toán').length;document.getElementById('revUnpaid').textContent=money(orders.reduce((s,o)=>s+Math.max(0,o.total-(o.deposit||0)),0));const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);days.push({label:k.slice(8,10)+'/'+k.slice(5,7),v:orders.filter(o=>o.status==='Đã thanh toán'&&o.date===k).reduce((s,o)=>s+o.total,0)})}const max=Math.max(1,...days.map(x=>x.v));document.getElementById('revBars').innerHTML=days.map(x=>`<div class="bar-item"><span>${x.label}</span><div class="bar-track"><div class="bar-fill" style="width:${(x.v/max*100).toFixed(1)}%"></div></div><b style="text-align:right">${money(x.v)}</b></div>`).join('')}
-function openSyncSheet(){document.getElementById('lastSyncText').textContent=new Date().toLocaleTimeString('vi-VN');document.getElementById('syncSheet').classList.remove('hidden')}
-function exportSyncJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products:[],orders,expenses:[],purchases:[],profile:shop},null,2)],{type:'application/json'}));a.download='mobile-orders-'+today()+'.json';a.click();showToast('Đã xuất JSON tương thích Web v7.3')}
-function importSyncJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.orders))throw new Error();orders=d.orders;persistOrders();if(d.profile&&typeof d.profile==='object'){shop={shop:d.profile.shop||shop.shop,address:d.profile.address||'',phone:d.profile.phone||''};persistShop()}renderOrders();renderRevenue();fillShopForm();document.getElementById('syncSheet').classList.add('hidden');showToast('Đã nhập '+orders.length+' đơn từ Web')}catch(err){showToast('File JSON không hợp lệ')}};r.readAsText(f);e.target.value=''}
-fillShopForm();renderOrders();
+
+function renderRevenue(){const t=today(),ym=t.slice(0,7),vis=orders.filter(o=>!o.deletedAt);document.getElementById('revToday').textContent=money(vis.filter(o=>o.status==='Đã thanh toán'&&o.date===t).reduce((s,o)=>s+o.total,0));document.getElementById('revMonth').textContent=money(vis.filter(o=>o.status==='Đã thanh toán'&&o.date.startsWith(ym)).reduce((s,o)=>s+o.total,0));document.getElementById('countPaid').textContent=vis.filter(o=>o.status==='Đã thanh toán').length;document.getElementById('revUnpaid').textContent=money(vis.reduce((s,o)=>s+Math.max(0,o.total-(o.deposit||0)),0));const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);days.push({label:k.slice(8,10)+'/'+k.slice(5,7),v:vis.filter(o=>o.status==='Đã thanh toán'&&o.date===k).reduce((s,o)=>s+o.total,0)})}const max=Math.max(1,...days.map(x=>x.v));document.getElementById('revBars').innerHTML=days.map(x=>`<div class="bar-item"><span>${x.label}</span><div class="bar-track"><div class="bar-fill" style="width:${(x.v/max*100).toFixed(1)}%"></div></div><b style="text-align:right">${money(x.v)}</b></div>`).join('')}
+
+// === SUPABASE SYNC (TÍCH HỢP SẴN) ===
+function isCloudConfigured(){return SUPABASE_URL.startsWith('http')&&!SUPABASE_URL.includes('YOUR_PROJECT')&&SUPABASE_ANON_KEY&&!SUPABASE_ANON_KEY.includes('YOUR_PUBLISHABLE_OR_ANON_KEY')}
+
+function updateSyncUI(){
+  const last=readStore(SYNC_TIME_KEY);
+  document.getElementById('lastSyncText').textContent=last?new Date(last).toLocaleString('vi-VN'):'Chưa có';
+  const box=document.getElementById('cloudStatusBox');
+  const authBox=document.getElementById('authFormBox');
+  const loggedBox=document.getElementById('loggedInBox');
+  if(!isCloudConfigured()){
+    box.innerHTML='⚠️ Chưa điền <b>SUPABASE_URL</b> hoặc <b>SUPABASE_ANON_KEY</b> trong <code>index.html</code>. Vẫn dùng được lưu local &amp; xuất/nhập JSON.';
+    authBox.classList.remove('hidden');loggedBox.classList.add('hidden');return;
+  }
+  if(session?.access_token){
+    const email=session.user?.email||'Đã đăng nhập';
+    box.innerHTML=`✅ Đã đăng nhập: <b>${esc(email)}</b><br>Chờ đẩy offline: <b>${pendingIds.length}</b> đơn`;
+    authBox.classList.add('hidden');loggedBox.classList.remove('hidden');
+  }else{
+    box.innerHTML='🔒 Chưa đăng nhập Cloud. Đăng nhập cùng tài khoản trên 2 điện thoại để đồng bộ.';
+    authBox.classList.remove('hidden');loggedBox.classList.add('hidden');
+  }
+}
+
+function openSyncSheet(){updateSyncUI();document.getElementById('syncSheet').classList.remove('hidden')}
+
+async function handleSignIn(){
+  if(!isCloudConfigured()){showToast('Hãy điền URL và Anon Key Supabase trước');return}
+  const email=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPassword').value;
+  if(!email||!password){showToast('Nhập đầy đủ Email và Mật khẩu');return}
+  const btn=document.getElementById('btnSignIn');btn.disabled=true;
+  try{
+    const res=await fetch(`${SUPABASE_URL.replace(/\/+$/,'')}/auth/v1/token?grant_type=password`,{
+      method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY},
+      body:JSON.stringify({email,password})
+    });
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error_description||data.msg||'Đăng nhập thất bại');
+    persistSession(data);
+    document.getElementById('authPassword').value='';
+    updateSyncUI();
+    showToast('Đăng nhập Cloud thành công');
+    await runCloudSync(false,null);
+  }catch(err){showToast('Lỗi đăng nhập: '+err.message)}
+  finally{btn.disabled=false}
+}
+
+function handleSignOut(){persistSession(null);updateSyncUI();showToast('Đã đăng xuất Cloud')}
+
+async function refreshSessionIfNeeded(){
+  if(!session?.expires_at||!session?.refresh_token)return;
+  if(session.expires_at-Math.floor(Date.now()/1000)>60)return;
+  try{
+    const res=await fetch(`${SUPABASE_URL.replace(/\/+$/,'')}/auth/v1/token?grant_type=refresh_token`,{
+      method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY},
+      body:JSON.stringify({refresh_token:session.refresh_token})
+    });
+    const data=await res.json();
+    if(res.ok&&data.access_token)persistSession(data);
+  }catch(_){}
+}
+
+function toDbOrder(o,shopId){
+  return{id:String(o.id),shop_id:shopId,code:String(o.code||''),date:String(o.date||''),customer:String(o.customer||''),phone:String(o.phone||''),total:Number(o.total)||0,deposit:Number(o.deposit)||0,status:String(o.status||'Chưa thanh toán'),note:String(o.note||''),items:Array.isArray(o.items)?o.items:[],custom_items:Array.isArray(o.customItems)?o.customItems:[],updated_at:o.updatedAt||o.createdAt||new Date().toISOString(),deleted_at:o.deletedAt||null};
+}
+function fromDbOrder(r){
+  return{id:r.id,code:r.code,date:r.date,customer:r.customer,phone:r.phone,total:Number(r.total)||0,deposit:Number(r.deposit)||0,status:r.status,note:r.note||'',items:Array.isArray(r.items)?r.items:[],customItems:Array.isArray(r.custom_items)?r.custom_items:[],updatedAt:r.updated_at,deletedAt:r.deleted_at||null};
+}
+
+async function runCloudSync(silent=false,focusIds=null){
+  if(focusIds&&focusIds.length)markPending(focusIds);
+  if(!isCloudConfigured()||!session?.access_token||isSyncing)return;
+  isSyncing=true;
+  const btn=document.getElementById('btnSyncNow');if(btn)btn.disabled=true;
+  try{
+    await refreshSessionIfNeeded();
+    const base=SUPABASE_URL.replace(/\/+$/,'');
+    const shopId=session.user?.id;
+    const h={'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`};
+
+    // 1. Đẩy hồ sơ cửa hàng
+    if(shop&&(shop.shop||shop.address||shop.phone)){
+      await fetch(`${base}/rest/v1/shop_profiles?on_conflict=shop_id`,{
+        method:'POST',headers:{...h,Prefer:'resolution=merge-duplicates,return=minimal'},
+        body:JSON.stringify({shop_id:shopId,shop:shop.shop||'',address:shop.address||'',phone:shop.phone||'',updated_at:shop.updatedAt||new Date().toISOString()})
+      });
+    }
+
+    // 2. Đẩy đơn hàng (ưu tiên hàng đợi offline + focusIds; nếu bấm nút tay thì đẩy tất cả)
+    const idsToPush=focusIds||pendingIds;
+    const toPush=idsToPush&&idsToPush.length?orders.filter(o=>idsToPush.includes(String(o.id))):orders;
+    for(let i=0;i<toPush.length;i+=100){
+      const batch=toPush.slice(i,i+100).map(o=>toDbOrder(o,shopId));
+      const r=await fetch(`${base}/rest/v1/orders?on_conflict=shop_id,id`,{method:'POST',headers:{...h,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(batch)});
+      if(!r.ok)throw new Error('Lỗi đẩy đơn hàng');
+    }
+    clearPending(toPush.map(o=>o.id));
+
+    // 3. Kéo đơn hàng từ Cloud và gộp theo updatedAt
+    const pullRes=await fetch(`${base}/rest/v1/orders?select=*&order=updated_at.desc`,{headers:h});
+    if(!pullRes.ok)throw new Error('Lỗi kéo đơn hàng');
+    const remoteOrders=(await pullRes.json()).map(fromDbOrder);
+
+    const map=new Map();
+    for(const o of orders)map.set(String(o.id),o);
+    for(const r of remoteOrders){
+      const cur=map.get(String(r.id));
+      const tLocal=Date.parse(cur?.updatedAt||0)||0;
+      const tRemote=Date.parse(r.updatedAt||0)||0;
+      if(!cur||tRemote>=tLocal)map.set(String(r.id),Object.assign({},cur,r));
+    }
+    orders=Array.from(map.values()).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    persistOrders();
+
+    // 4. Kéo hồ sơ cửa hàng nếu mới hơn
+    const profRes=await fetch(`${base}/rest/v1/shop_profiles?select=*&limit=1`,{headers:h});
+    const profRows=profRes.ok?await profRes.json():[];
+    if(profRows[0]){
+      const rp=profRows[0];
+      if((Date.parse(rp.updated_at||0)||0)>=(Date.parse(shop.updatedAt||0)||0)){
+        shop={shop:rp.shop||'',address:rp.address||'',phone:rp.phone||'',updatedAt:rp.updated_at};
+        persistShop();fillShopForm();
+      }
+    }
+
+    writeStore(SYNC_TIME_KEY,new Date().toISOString());
+    renderOrders();renderRevenue();updateSyncUI();
+    if(!silent)showToast('Đã đồng bộ Cloud ('+orders.filter(o=>!o.deletedAt).length+' đơn)');
+  }catch(err){
+    if(!silent)showToast('Lỗi sync: '+err.message);
+  }finally{
+    isSyncing=false;if(btn)btn.disabled=false;
+  }
+}
+
+function exportSyncJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products:[],orders,expenses:[],purchases:[],profile:shop},null,2)],{type:'application/json'}));a.download='mobile-orders-'+today()+'.json';a.click();showToast('Đã xuất JSON')}
+function importSyncJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.orders))throw new Error();orders=d.orders;persistOrders();if(d.profile&&typeof d.profile==='object'){shop={shop:d.profile.shop||shop.shop,address:d.profile.address||'',phone:d.profile.phone||'',updatedAt:new Date().toISOString()};persistShop()}renderOrders();renderRevenue();fillShopForm();document.getElementById('syncSheet').classList.add('hidden');showToast('Đã nhập '+orders.length+' đơn')}catch(err){showToast('File JSON không hợp lệ')}};r.readAsText(f);e.target.value=''}
+
+fillShopForm();renderOrders();updateSyncUI();
+if(isCloudConfigured()&&session?.access_token)runCloudSync(true,null);
 </script>
 <script src="./sync.js"></script>
   <script>
     CloudSync.init({
-      url: 'https://YOUR_PROJECT.supabase.co',
-      anonKey: 'YOUR_PUBLISHABLE_OR_ANON_KEY'
+      url: 'https://https://oqibhxdbgwugnstucuze.supabase.co,
+      anonKey: 'sb_publishable_pn8OgM8kEIknWxLOGRkfUg_1dNbZvF5'
     });
 
     let isPushing = false;
