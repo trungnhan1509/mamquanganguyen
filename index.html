@@ -215,7 +215,8 @@ html,body{margin:0;padding:0;width:100%;min-height:100dvh;background:var(--bg);f
         <div class="form-title">Dự phòng thủ công (.json)</div>
         <div style="font-size:13px;margin-bottom:10px">Lần đồng bộ gần nhất: <b id="lastSyncText">Chưa có</b></div>
         <button type="button" class="btn-ios soft full" style="margin-bottom:8px" onclick="exportSyncJSON()">⬇ Xuất file (.json)</button>
-        <button type="button" class="btn-ios ghost full" onclick="document.getElementById('importFile').click()">⬆ Nhập file (.json)</button>
+        <button type="button" class="btn-ios ghost full" style="margin-bottom:8px" onclick="document.getElementById('importFile').click()">⬆ Nhập file (.json)</button>
+        <button type="button" id="btnPurgeDeleted" class="btn-ios red full hidden" onclick="purgeDeletedLocal()">🗑 Dọn đơn đã xoá khỏi máy</button>
         <input id="importFile" type="file" accept=".json" hidden onchange="importSyncJSON(event)">
       </div>
       <button type="button" class="btn-ios ghost full" onclick="document.getElementById('syncSheet').classList.add('hidden')">Đóng</button>
@@ -272,10 +273,32 @@ function togglePaid(id){
   runCloudSync(true,[o.id]);
 }
 
+function deleteOrder(id){
+  const o=orders.find(x=>x.id===id);if(!o||o.deletedAt)return;
+  if(!confirm('Xoá đơn hàng '+o.code+' ('+(o.customer||'Khách lẻ')+')?'))return;
+  const now=new Date().toISOString();
+  o.deletedAt=now;
+  o.updatedAt=now;
+  if(editingId===id)closeEditSheet();
+  if(exportingId===id)closeExportSheet();
+  persistOrders();renderOrders();renderRevenue();updateSyncUI();
+  showToast('Đã xoá đơn '+o.code);
+  runCloudSync(true,[o.id]);
+}
+
+function purgeDeletedLocal(){
+  const deletedCount=orders.filter(o=>o.deletedAt).length;
+  if(!deletedCount)return;
+  if(!confirm('Dọn '+deletedCount+' đơn đã xoá khỏi máy? (Nếu đã đồng bộ Cloud, đơn vẫn có thể kéo lại nếu chưa xoá ở DB)'))return;
+  orders=orders.filter(o=>!o.deletedAt);
+  persistOrders();updateSyncUI();
+  showToast('Đã dọn '+deletedCount+' đơn khỏi máy');
+}
+
 function renderOrders(){
   const q=(document.getElementById('searchInput').value||'').toLowerCase();
   const list=orders.filter(o=>!o.deletedAt&&((o.code+' '+(o.customer||'')+' '+(o.phone||'')+' '+(o.note||'')).toLowerCase().includes(q))&&(!currentFilter||o.status===currentFilter));
-  document.getElementById('orderList').innerHTML=list.length?list.map(o=>`<div class="order-card"><div class="order-top"><div><div class="order-code">${esc(o.code)} · ${esc(o.customer||'Khách lẻ')}</div><div class="order-meta">${esc(o.date)}${o.phone?' · '+esc(o.phone):''}</div></div><div class="order-total">${money(o.total)}</div></div>${o.note?`<div class="order-note">📝 ${esc(o.note)}</div>`:''}<div class="order-foot"><span class="badge ${badgeClass(o.status)}">${esc(o.status)}</span><div class="order-actions"><button type="button" class="btn-ios sm ghost" onclick="openEditOrder('${esc(o.id)}')">Sửa</button><button type="button" class="btn-ios sm green" onclick="openExportOrder('${esc(o.id)}')">Xuất</button><button type="button" class="btn-ios sm soft" onclick="togglePaid('${esc(o.id)}')">${o.status==='Đã thanh toán'?'Chưa thu':'Đã thu'}</button></div></div></div>`).join(''):'<div style="text-align:center;color:var(--muted);padding:30px">Chưa có đơn hàng phù hợp.</div>';
+  document.getElementById('orderList').innerHTML=list.length?list.map(o=>`<div class="order-card"><div class="order-top"><div><div class="order-code">${esc(o.code)} · ${esc(o.customer||'Khách lẻ')}</div><div class="order-meta">${esc(o.date)}${o.phone?' · '+esc(o.phone):''}</div></div><div class="order-total">${money(o.total)}</div></div>${o.note?`<div class="order-note">📝 ${esc(o.note)}</div>`:''}<div class="order-foot"><span class="badge ${badgeClass(o.status)}">${esc(o.status)}</span><div class="order-actions"><button type="button" class="btn-ios sm ghost" onclick="openEditOrder('${esc(o.id)}')">Sửa</button><button type="button" class="btn-ios sm green" onclick="openExportOrder('${esc(o.id)}')">Xuất</button><button type="button" class="btn-ios sm soft" onclick="togglePaid('${esc(o.id)}')">${o.status==='Đã thanh toán'?'Chưa thu':'Đã thu'}</button><button type="button" class="btn-ios sm red" onclick="deleteOrder('${esc(o.id)}')">Xoá</button></div></div></div>`).join(''):'<div style="text-align:center;color:var(--muted);padding:30px">Chưa có đơn hàng phù hợp.</div>';
 }
 
 function addItem(mode){const isEdit=mode==='edit',desc=document.getElementById(isEdit?'eiDesc':'iDesc').value.trim(),qty=Math.max(1,Number(document.getElementById(isEdit?'eiQty':'iQty').value)||1),price=Math.max(0,Number(document.getElementById(isEdit?'eiPrice':'iPrice').value)||0);if(!desc){showToast('Vui lòng nhập mô tả sản phẩm');return}(isEdit?editCart:cart).push({desc,qty,price});document.getElementById(isEdit?'eiDesc':'iDesc').value='';document.getElementById(isEdit?'eiQty':'iQty').value=1;document.getElementById(isEdit?'eiPrice':'iPrice').value='';renderCart(mode)}
@@ -335,6 +358,12 @@ function isCloudConfigured(){return SUPABASE_URL.startsWith('http')&&!SUPABASE_U
 function updateSyncUI(){
   const last=readStore(SYNC_TIME_KEY);
   document.getElementById('lastSyncText').textContent=last?new Date(last).toLocaleString('vi-VN'):'Chưa có';
+  const purgeBtn=document.getElementById('btnPurgeDeleted');
+  const deletedCount=orders.filter(o=>o.deletedAt).length;
+  if(purgeBtn){
+    purgeBtn.classList.toggle('hidden',deletedCount===0);
+    purgeBtn.textContent='🗑 Dọn '+deletedCount+' đơn đã xoá khỏi máy';
+  }
   const box=document.getElementById('cloudStatusBox');
   const authBox=document.getElementById('authFormBox');
   const loggedBox=document.getElementById('loggedInBox');
@@ -479,7 +508,7 @@ async function runCloudSync(silent=false,focusIds=null){
 }
 
 function exportSyncJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({products:[],orders,expenses:[],purchases:[],profile:shop},null,2)],{type:'application/json'}));a.download='mobile-orders-'+today()+'.json';a.click();showToast('Đã xuất JSON')}
-function importSyncJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.orders))throw new Error();orders=d.orders;persistOrders();if(d.profile&&typeof d.profile==='object'){shop={shop:d.profile.shop||shop.shop,address:d.profile.address||'',phone:d.profile.phone||'',updatedAt:new Date().toISOString()};persistShop()}renderOrders();renderRevenue();fillShopForm();document.getElementById('syncSheet').classList.add('hidden');showToast('Đã nhập '+orders.length+' đơn')}catch(err){showToast('File JSON không hợp lệ')}};r.readAsText(f);e.target.value=''}
+function importSyncJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.orders))throw new Error();orders=d.orders;persistOrders();if(d.profile&&typeof d.profile==='object'){shop={shop:d.profile.shop||shop.shop,address:d.profile.address||'',phone:d.profile.phone||'',updatedAt:new Date().toISOString()};persistShop()}renderOrders();renderRevenue();fillShopForm();updateSyncUI();document.getElementById('syncSheet').classList.add('hidden');showToast('Đã nhập '+orders.filter(o=>!o.deletedAt).length+' đơn')}catch(err){showToast('File JSON không hợp lệ')}};r.readAsText(f);e.target.value=''}
 
 fillShopForm();renderOrders();updateSyncUI();
 if(isCloudConfigured()&&session?.access_token)runCloudSync(true,null);
